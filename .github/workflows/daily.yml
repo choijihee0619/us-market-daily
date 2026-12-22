@@ -23,6 +23,7 @@ on:
   schedule:
     - cron: "50 20 * * 1-5"   # 월~금 UTC. 여름 1차
     - cron: "20 22 * * 1-5"   # 월~금 UTC. 겨울 1차 / 여름 백업
+    - cron: "37 10 * * 2-6"   # 종가 확정 지연 시 다음 날 장 전 재시도. 이미 동결했으면 종료
   workflow_dispatch:
     inputs:
       session:
@@ -99,10 +100,7 @@ jobs:
         if: steps.gate.outputs.ready == 'true'
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
-          # 이게 빠져 있었다(2026-07-30 발견). 없으면 AV 수집이 "키 없음 -> 건너뜀"
-          # 경고 한 줄만 남기고 통째로 스킵되고, 종목 태깅이 RSS 방식으로 퇴화한다.
-          # RSS 태깅 부정확이 이 파이프라인의 최대 병목이었고 AV가 그걸 해결한 것이므로,
-          # CI에서 이 키가 빠지면 스케줄 실행만 조용히 반쪽이 된다.
+          # config.yaml에서 AV를 켰을 때만 사용한다.
           ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -128,6 +126,18 @@ jobs:
           echo "skipped=false" >> "$GITHUB_OUTPUT"
           exit $code
 
+      - name: 가격 미확정 또는 후속 단계 오류 시 수신 기록만 보존
+        if: always() && (steps.run.outputs.skipped == 'true' || steps.run.outcome == 'failure')
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/observations/
+          if ! git diff --cached --quiet; then
+            git commit -m "news: preserve daily poll independently of prices"
+            git pull --rebase --autostash origin "$GITHUB_REF_NAME"
+            git push origin HEAD:"$GITHUB_REF_NAME"
+          fi
+
       - name: 데이터·포스팅 커밋
         if: steps.gate.outputs.ready == 'true' && steps.run.outputs.skipped == 'false'
         run: |
@@ -141,6 +151,6 @@ jobs:
             echo "변경 없음"
           else
             git commit -m "daily: ${{ steps.gate.outputs.session }}"
-            git pull --rebase --autostash origin ${{ github.ref_name }} || true
+            git pull --rebase --autostash origin "$GITHUB_REF_NAME"
             git push
           fi

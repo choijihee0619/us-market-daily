@@ -1,0 +1,31 @@
+name: Public news observations
+on:
+  schedule:
+    - cron: "17 2,12,15,18 * * 1-5"
+    - cron: "17 2,15 * * 0,6"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: observe-news
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install pandas pyarrow requests feedparser PyYAML
+      - run: python scripts/capture_feeds.py
+      - name: Preserve observation even if one source is unavailable
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/observations/
+          git commit -m "news: preserve public feed observation"
+          git pull --rebase origin main
+          git push origin HEAD:main
