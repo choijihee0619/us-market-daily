@@ -198,11 +198,14 @@ def collect(cfg, session: pd.Timestamp, lookback_days: int, skip_news: bool = Fa
         if not polled.empty:
             polled = N.tag_tickers(polled, feeds.with_ciks(universe))
             rss = pd.concat([polled, rss], ignore_index=True).drop_duplicates("id")
+    # Filter before URL deduplication. A later revision outside this window
+    # must not displace a version that was actually available in the window.
+    av = N.filter_window(av, win_start, win_end)
+    rss = N.filter_window(rss, win_start, win_end)
     nw = N.unique_articles(AV.merge_with_rss(av, rss))
     if not nw.empty:
         hist = storage.read("news")
-        # RSS can contain stale entries months before the selected window.
-        nw = nw[nw.published_at >= win_start].copy()
+        nw = N.new_articles(nw, hist, win_start, win_end)
         if nw.empty:
             return checks
         if not hist.empty:

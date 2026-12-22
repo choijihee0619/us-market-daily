@@ -33,6 +33,10 @@
       "rows": 10139,
       "sha256": "da82c68d8f311bd10de302a239a2b5ebf3345e7445ec26a0fa641102df995810"
     },
+    "receipt_audit": {
+      "rows": 35758,
+      "sha256": "2fdf8689e5c42adc72b61f23ab5708516d70d6645ba69b8938cd55ec3fd27b8e"
+    },
     "residuals": {
       "rows": 627897,
       "sha256": "a00fae732ecec52518039eefb041b4335dac88c5d833ac6befe7e5c493a7576f"
@@ -114,6 +118,12 @@
   ],
   "price_rows": 629916,
   "provenance": "ex_post",
+  "receipt_counts": {
+    "at_or_after_close": 27053,
+    "before_close": 7624,
+    "before_publication": 85,
+    "missing_time": 996
+  },
   "sessions": 1255,
   "start": "2021-12-21",
   "tickers_with_residual": 511,

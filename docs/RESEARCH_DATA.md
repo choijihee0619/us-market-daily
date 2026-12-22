@@ -28,6 +28,7 @@
 | `signals_from_snapshots` | 38,105 | 동결된 기사로 거래일·티커 기준 재집계. 과거 신호 44,952행 대비 중복 6,847행을 줄였다. 원래 당시에 낸 점수는 원본에 남아 있다. |
 | `signals` | 40,215 | 최근 구간의 저장 기사와 수신 자료로 재계산했다. 기존 신규성 점수와 공식 LM 사전, 보완된 기업 연결 규칙을 사용했다. 5년간의 언론 보도 표본으로 쓸 수 없다. |
 | `diagnostic_scorecard` | 101 | 전 거래일 신호와 다음 날 잔차 비교. 양쪽 꼬리에 각각 4종목 이상이 필요하다. 동점은 중간 순위를 적용한다. 45일만 채점 가능하다. |
+| `receipt_audit` | 35,758 | 기존 실시간 64일의 기사·거래일별 수신 판정. 장 마감 전 정상 순서 7,624행, 마감 이후 또는 정각 27,053행, 수신 기록 없음 996행, 수신이 발행보다 앞선 85행이다. 수신 시각만으로 신호가 계산됐다고 판단할 수 없다. |
 | `discovery` | 1,344 | Google News RSS 과거 검색에서 얻은 81개 날짜의 링크·제목 해시 등 후보. 검색 결과의 날짜와 원발행 시각이 다를 수 있어 기사 신호와 사건 시계에서 제외했다. |
 
 표본은 저장소의 과거 구성종목 파일에 나타난 512개 티커의 합집합이다. [CIK 대응표](../data/sec_ciks.csv)는 이번 조회 기준이다. 과거 편입·퇴출, 합병 및 티커 재사용을 완전히 반영하지 못한다. AES, KVUE, PSKY, TECH, WBD는 기존 저장 가격을 썼다. 과거 지수 전체로 일반화하려면 각 날짜에 실제 거래된 구성종목과 발행사 이력을 다시 대조한다. ETF 대용 요인 구간은 별도의 강건성 검증이 필요하다.
@@ -39,6 +40,7 @@
 - 무료 피드는 Yahoo Finance 종목 묶음, Nasdaq Stocks, CNBC, [PR Newswire](https://www.prnewswire.com/rss/), MarketWatch, 연준, [BLS](https://www.bls.gov/feed/)와 SEC EDGAR다. 피드의 최신 목록은 제한적이고 같은 기사가 여러 출처에 걸쳐 재배포될 수 있다. 요청별 상태와 수신 건수를 manifest에 남긴다.
 - [Alpha Vantage](https://www.alphavantage.co/documentation/#news-sentiment)는 기본 비활성화했다. 접근 권한이 있는 키로 켜면 한 번에 한 주제씩 15개를 요청하고 최대 5회 이어받는다. 호출당 최대 1,000건, 관련도 기준은 0.25다. 같은 기사의 여러 검색 주제는 `av_queries`에 남긴다.
 - 기업명 단어 경계와 명시적 티커를 확인하고 SEC는 CIK를 사용한다. 거시 발표에는 종목을 추정하지 않는다. 기사 ID와 동일 URL을 거래일 창 안에서 중복 제거하고, 갱신형 BLS 페이지는 발행 시각도 구분한다. 제목이나 URL이 바뀐 재전송은 추가 검토가 필요하다.
+- 같은 ID로 재발행된 기사의 새 발행 시각에 기존 수신 시각을 붙이지 않는다. 첫 기록을 유지하고 후속 버전은 원시 수신 회차에서 확인한다. 기존의 시각 역전 85행은 MarketWatch 56행, BLS 29행이다.
 - 하루치 기사를 먼저 거래일로 묶고 기사·종목 한 쌍을 한 번만 센다. 신호와 잔차를 동결하기 전 거래일·종목 유일성을 검사한다. 최초 무료 수신본은 회사명 예외 규칙을 추가하기 전 상태로 보존했다. 후속 일간 및 복원 집계는 태그를 다시 계산한다.
 
 ## 사건 표본 읽기
@@ -75,6 +77,7 @@ python scripts/search_history.py --cache .cache_history --weekly
 python scripts/build_history.py --cache .cache_history
 python scripts/index_exhibits.py --release data/backfill/2026-12-21 --cache .cache_history
 python scripts/score_disclosures.py --release data/backfill/2026-12-21 --cache .cache_history
+python scripts/audit_receipts.py data/backfill/2026-12-21
 ```
 
 같은 시점의 결과를 그대로 재현할 때는 저장된 배포판과 해시를 사용한다. 과거 검색은 제한된 일별 요청과 주별 요청을 조합한 탐색 표본이어서 다시 실행하면 결과가 달라진다.

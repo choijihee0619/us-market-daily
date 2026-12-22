@@ -236,6 +236,19 @@ def tag_tickers(df: pd.DataFrame, universe: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def new_articles(frame, history, start, end):
+    """Keep content, publish time and receipt time of an article version together.
+
+    Rolling titles (notably MarketWatch) can be republished at the same URL.
+    Later versions remain in raw polls. They must not be paired with the
+    first receipt timestamp or counted as another signal the next day.
+    """
+    rows = filter_window(frame, start, end)
+    if rows.empty or history.empty:
+        return rows
+    return rows[~rows.id.isin(history.id)].copy()
+
+
 def unique_articles(df: pd.DataFrame) -> pd.DataFrame:
     """One observation per ID or exact URL in this window. Prefer AV tagging."""
     if df.empty:

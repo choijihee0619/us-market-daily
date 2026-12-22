@@ -66,6 +66,9 @@ def test_timestamps_and_polling():
     days = pd.to_datetime(['2026-11-27','2026-11-30'])
     stamps = pd.to_datetime(['2026-11-27T17:59:59Z','2026-11-27T18:00:00Z','2026-11-30T21:00:00Z'])
     assert sessions(stamps,days)[:2].equals(days) and pd.isna(sessions(stamps,days)[2])
+    first = pd.DataFrame(dict(id=["x"],published_at=[stamps[0]]))
+    current = pd.DataFrame(dict(id=["x","y","z"],published_at=[stamps[1],stamps[1],stamps[2]]))
+    assert news.new_articles(current,first,stamps[1],stamps[2]).id.tolist()==["y"]
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
         for hour in (18,19):
