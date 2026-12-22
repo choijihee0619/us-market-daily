@@ -5,9 +5,9 @@ RSS 대비 결정적 장점: **엔티티 태깅이 내장되어 있다.**
 회사명 부분일치와 티커-일반단어 충돌(A, ALL, CAT, KEY, ON) 오탐 문제가 사라진다.
 이게 지금 파이프라인의 가장 큰 데이터 품질 병목이었다.
 
-**무료 티어 제약이 심하다: 하루 25요청, 분당 5요청.**
+접근 권한이 있는 키로 명시적으로 활성화할 때만 사용한다.
 그래서 종목별로 부르면 안 된다. 한 번 호출에 limit=1000까지 받을 수 있으므로
-토픽 단위로 3~5회만 부르는 설계로 간다. 예산을 config에서 통제한다.
+주제별로 호출한다. 예산을 config에서 통제한다.
 
 주의: AV 자체 감성 점수(overall_sentiment_score)는 산출 방식이 공개되어 있지 않다.
 Loughran-McDonald 사전 점수와 **함께** 저장하되, 주 분석은 재현 가능한 LM 쪽을
@@ -48,13 +48,9 @@ AV_TOPICS = {
     "mergers_and_acquisitions": "M&A",
 }
 
-# 무료 티어 25/day 안에서 돌리기 위한 기본 배치
-DEFAULT_BATCHES = [
-    "economy_monetary,economy_macro",
-    "earnings",
-    "technology,blockchain",
-    "mergers_and_acquisitions,economy_fiscal",
-]
+# One topic per request. Combining topics in one string is an intersection.
+DEFAULT_BATCHES = ["economy_monetary", "economy_macro", "earnings",
+                   "technology", "mergers_and_acquisitions"]
 
 
 def _mk_id(url: str, title: str) -> str:
@@ -78,6 +74,7 @@ def fetch_news(
     relevance_min: float = 0.25,
     max_calls: int = 5,
     max_continuation: int = 0,
+    checks: list | None = None,
 ) -> pd.DataFrame:
     """NEWS_SENTIMENT 수집.
 
@@ -92,10 +89,14 @@ def fetch_news(
     몰려 있었고 금·토·일이 통째로 빠졌다. 그래서 가장 오래된 기사 시각을
     새 `time_to` 로 삼아 앞쪽을 다시 받는다.
 
-    0이면 이어받지 않는다(기본). 무료 티어 25요청/일이고 하루에 실행이 두 번
-    돌 수 있으므로 예산을 config에서 통제한다.
+    실행당 기본 호출과 추가 호출의 한도를 별도로 제어한다.
     """
+    def record(query, status, count=0):
+        if checks is not None:
+            checks.append(dict(source="alphavantage", query=query, status=status, rows=count))
+
     if not api_key:
+        record("", "missing_key")
         log.warning("ALPHAVANTAGE_API_KEY 없음 -- AV 수집 건너뜀")
         return pd.DataFrame()
 
@@ -125,23 +126,26 @@ def fetch_news(
             r.raise_for_status()
             js = r.json()
         except Exception as e:
-            log.warning("AV 호출 실패 (%s): %s", topics, e)
+            record(topics, type(e).__name__)
+            log.warning("AV 호출 실패 (%s): %s", topics, type(e).__name__)
             continue
         calls += 1
 
         # AV는 한도 초과나 오류를 200 + 메시지 본문으로 돌려준다
         if "Information" in js or "Note" in js:
-            log.warning("AV 한도/안내 메시지: %s",
-                        str(js.get("Information") or js.get("Note"))[:200])
+            record(topics, "access_or_quota")
+            log.warning("AV access or quota failure (%s)", topics)
             break
         if "Error Message" in js:
-            log.warning("AV 오류: %s", js["Error Message"])
+            record(topics, "api_error")
+            log.warning("AV 오류: %s", topics)
             continue
 
         # 응답을 받은 시각. 기사 발행 시각(published_at)과 전혀 다른 것이고,
         # "그 기사가 신호 생성 시점에 실제로 데이터셋 안에 있었나"는 이쪽이 답한다.
         collected_at = pd.Timestamp.now(tz="UTC")
         feed = js.get("feed", [])
+        record(topics, "ok" if feed else "empty", len(feed))
         log.info("AV %s -> %d건 (호출 %d, 남은 이어받기 예산 %d)",
                  topics, len(feed), calls, max_continuation - len(truncated))
 
@@ -152,6 +156,7 @@ def fetch_news(
             oldest = min((t for t in (_parse_ts(i.get("time_published", "")) for i in feed)
                           if t is not None), default=None)
             if oldest is None or oldest <= pd.Timestamp(time_from):
+                record(topics, "possibly_truncated", len(feed))
                 log.warning("AV %s -> limit(%d) 도달. 창의 앞부분이 잘렸을 수 있다.",
                             topics, limit)
             elif len(truncated) < max_continuation:
@@ -161,6 +166,7 @@ def fetch_news(
                 log.info("AV %s -> limit 도달. %s 이전 구간을 이어 받는다 (%d/%d)",
                          topics, oldest, len(truncated), max_continuation)
             else:
+                record(topics, "possibly_truncated", len(feed))
                 log.warning("AV %s -> limit(%d) 도달했으나 이어받기 예산 소진. "
                             "%s 이전 구간이 빠진다.", topics, limit, oldest)
 
@@ -170,7 +176,7 @@ def fetch_news(
                 continue
             url = item.get("url", "")
             title = (item.get("title") or "").strip()
-            if not title:
+            if not title or not url or published > collected_at:
                 continue
 
             tickers = [
@@ -214,7 +220,10 @@ def fetch_news(
     if not rows:
         return pd.DataFrame()
 
-    df = pd.DataFrame(rows).drop_duplicates(subset=["id"])
+    df = pd.DataFrame(rows)
+    # Preserve every hit, not just the first query to reach a story.
+    df["av_queries"] = df["id"].map(df.groupby("id").provider_query.agg(lambda x:sorted(set(x))))
+    df = df.drop_duplicates(subset=["id"])
     log.info("AV 수집 완료: %d건 (고유), 호출 %d회 (이어받기 %d회)",
              len(df), calls, len(truncated))
     return df

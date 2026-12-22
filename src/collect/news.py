@@ -45,8 +45,26 @@ def _clean(text: str | None) -> str:
 DEFAULT_RSS_UA = "us-market-daily (research)"
 
 
+def yahoo_feeds(tickers: Iterable[str], batch_size: int = 8) -> list[dict]:
+    """The old Yahoo rssindex returns 404. A roster is a search query, not a tag."""
+    names = sorted(set(t for t in tickers if re.fullmatch(r"[A-Z0-9.-]+", str(t))))
+    if batch_size <= 0:
+        return []
+    return [{"name": "Yahoo Finance",
+             "url": "https://feeds.finance.yahoo.com/rss/2.0/headline?s="
+                    + ",".join(names[i:i+batch_size]) + "&region=US&lang=en-US"}
+            for i in range(0, len(names), batch_size)]
+
+
+def _status(checks, source, query, state, rows=0):
+    if checks is not None:
+        checks.append(dict(source=source, query=query, status=state, rows=rows))
+    if state != "ok":
+        log.warning("Feed unavailable: %s (%s)", source, state)
+
+
 def fetch_rss(feeds: Iterable[dict], limit_per_feed: int = 120,
-              user_agent: str | None = None) -> pd.DataFrame:
+              user_agent: str | None = None, checks: list | None = None) -> pd.DataFrame:
     """RSS 수집.
 
     feedparser.parse(url)에 URL을 직접 주면 feedparser가 내부적으로 urllib으로
@@ -59,22 +77,30 @@ def fetch_rss(feeds: Iterable[dict], limit_per_feed: int = 120,
 
     ua = user_agent or DEFAULT_RSS_UA
     rows: list[dict[str, Any]] = []
+    failures = {}
     for feed in feeds:
         name, url = feed.get("name", "rss"), feed.get("url")
         if not url:
             continue
+        if failures.get(name,0) >= 3:
+            _status(checks, name, url, "skipped_after_failures")
+            continue
         try:
-            r = requests.get(url, headers={"User-Agent": ua}, timeout=25)
+            r = requests.get(url, headers={"User-Agent": ua}, timeout=12)
             r.raise_for_status()
             parsed = feedparser.parse(r.content)
             collected_at = pd.Timestamp.now(tz="UTC")
         except Exception as e:
-            log.warning("RSS %s 수집 실패: %s", name, e)
+            status = getattr(getattr(e, "response", None), "status_code", type(e).__name__)
+            failures[name] = 3 if status in (403,429) else failures.get(name,0)+1
+            _status(checks, name, url, str(status))
             continue
+        failures[name] = 0
         if not parsed.entries:
-            log.warning("RSS %s 항목 0건 (피드가 비었거나 구조가 바뀌었다)", name)
+            _status(checks, name, url, "empty")
             continue
 
+        before = len(rows)
         for e in parsed.entries[:limit_per_feed]:
             ts = e.get("published_parsed") or e.get("updated_parsed")
             if not ts:
@@ -82,11 +108,13 @@ def fetch_rss(feeds: Iterable[dict], limit_per_feed: int = 120,
             published = pd.Timestamp(time.strftime("%Y-%m-%dT%H:%M:%S", ts), tz="UTC")
             link = e.get("link", "")
             headline = _clean(e.get("title"))
-            if not headline:
+            if not headline or not link or published > collected_at:
                 continue
+            # Rolling indicator pages keep the same title and URL across releases.
+            key = f"{link}|{published.isoformat()}" if name == "BLS News" else link
             rows.append(
                 {
-                    "id": _mk_id(link, headline),
+                    "id": _mk_id(key, headline),
                     "published_at": published,
                     "date": published.tz_convert("America/New_York").normalize().tz_localize(None),
                     "source": name,
@@ -98,14 +126,16 @@ def fetch_rss(feeds: Iterable[dict], limit_per_feed: int = 120,
                     "provider_query": url,
                 }
             )
-        time.sleep(0.2)
+        count = len(rows) - before
+        _status(checks, name, url, "ok" if count else "unusable", count)
+        time.sleep(0.35)
 
     if not rows:
         return pd.DataFrame(columns=NEWS_COLS)
     return pd.DataFrame(rows).drop_duplicates(subset=["id"])
 
 
-def fetch_edgar(forms: Iterable[str], user_agent: str, count: int = 100) -> pd.DataFrame:
+def fetch_edgar(forms: Iterable[str], user_agent: str, count: int = 100, checks: list | None = None) -> pd.DataFrame:
     """EDGAR 최근 공시. SEC는 연락처가 담긴 User-Agent를 요구하며 미기재 시 403."""
     rows: list[dict[str, Any]] = []
     for form in forms:
@@ -118,11 +148,12 @@ def fetch_edgar(forms: Iterable[str], user_agent: str, count: int = 100) -> pd.D
             r.raise_for_status()
             collected_at = pd.Timestamp.now(tz="UTC")
         except Exception as e:
-            log.warning("EDGAR %s 실패: %s", form, e)
+            _status(checks, "SEC "+form, form, type(e).__name__)
             continue
 
         import feedparser
 
+        before = len(rows)
         parsed = feedparser.parse(r.text)
         for e in parsed.entries:
             ts = e.get("updated_parsed") or e.get("published_parsed")
@@ -130,6 +161,8 @@ def fetch_edgar(forms: Iterable[str], user_agent: str, count: int = 100) -> pd.D
                 continue
             published = pd.Timestamp(time.strftime("%Y-%m-%dT%H:%M:%S", ts), tz="UTC")
             title = _clean(e.get("title"))
+            if not title or published > collected_at:
+                continue
             link = e.get("link", "")
             rows.append(
                 {
@@ -145,6 +178,8 @@ def fetch_edgar(forms: Iterable[str], user_agent: str, count: int = 100) -> pd.D
                     "provider_query": form,
                 }
             )
+        n = len(rows) - before
+        _status(checks, "SEC "+form, form, "ok" if n else "empty", n)
         time.sleep(0.35)  # SEC 권고 10 req/s 보다 훨씬 보수적으로
 
     if not rows:
@@ -153,50 +188,67 @@ def fetch_edgar(forms: Iterable[str], user_agent: str, count: int = 100) -> pd.D
 
 
 def tag_tickers(df: pd.DataFrame, universe: pd.DataFrame) -> pd.DataFrame:
-    """헤드라인·요약에서 종목 태깅.
-
-    한계가 분명하다: 회사명 부분일치는 오탐이 많고(예: 'Apple' vs 'Apple Hospitality'),
-    티커 대문자 매칭은 일반 단어와 충돌한다(A, ALL, CAT, KEY, IT, ON...).
-    그래서 (1) 3글자 이상 티커만 단어경계로 매칭, (2) 정식 회사명 매칭을 우선한다.
-    정밀 태깅이 필요하면 유료 뉴스 API의 entity 태그로 승격할 것.
-    """
+    """Never infer a company from macro text. Match filings by CIK only."""
     if df.empty:
         return df
+    df = df.copy()
     if universe is None or universe.empty:
         df["tickers"] = [[] for _ in range(len(df))]
         return df
 
-    STOPWORDS = {"A", "ALL", "CAT", "KEY", "IT", "ON", "SO", "NOW", "GO", "PM",
-                 "CEO", "US", "AI", "EPS", "NEW", "FOR", "ARE", "HAS", "BE", "DD"}
-    name_map: dict[str, str] = {}
-    tick_pat: dict[str, re.Pattern] = {}
-    for _, r in universe.iterrows():
-        t = str(r["ticker"]).upper()
-        if len(t) >= 3 and t not in STOPWORDS:
-            tick_pat[t] = re.compile(rf"\b{re.escape(t)}\b")
-        nm = str(r.get("name", "")).strip()
-        if len(nm) >= 5:
-            core = re.sub(r"\b(Inc|Corp|Corporation|Company|Co|Ltd|plc|Group|Holdings)\b\.?", "", nm)
-            core = core.replace(",", "").strip()
-            if len(core) >= 4:
-                name_map[core.lower()] = t
+    aliases = {}
+    by_cik = {}
+    names = set(universe.ticker)
+    for row in universe.to_dict("records"):
+        ticker = row["ticker"]
+        if pd.notna(row.get("cik")):
+            by_cik.setdefault(str(int(row["cik"])).zfill(10), set()).add(ticker)
+        name = str(row.get("name", "")).strip()
+        core = re.sub(r"(?i)(?:,?\s+(?:inc|corp|corporation|company|co|ltd|plc|group|holdings)\.?)+$", "", name)
+        # Common nouns and index references require a ticker or full legal name.
+        if core.casefold() in {"nasdaq", "target", "block", "booking", "best buy", "carrier",
+                              "progressive", "realty income", "public storage", "baker", "keys"}:
+            core = name if core.casefold() != name.casefold() else ""
+        if len(core) >= 4:
+            aliases.setdefault(core.casefold(), set()).add(ticker)
 
-    tags: list[list[str]] = []
-    for _, r in df.iterrows():
-        text = f"{r.get('headline','')} {r.get('summary','')}"
-        low = text.lower()
-        found: set[str] = set()
-        for core, t in name_map.items():
-            if core in low:
-                found.add(t)
-        upper = text.upper()
-        for t, pat in tick_pat.items():
-            if pat.search(upper):
-                found.add(t)
+    # Boundaries avoid matching Apple inside Pineapple. Plain words such as
+    # COST/ON/ALL are never promoted just because the text is capitalized.
+    pattern = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, sorted(aliases, key=len, reverse=True)))
+                         + r")(?!\w)") if aliases else None
+    explicit = re.compile(r"(?:\$|\b(?:NASDAQ|NYSE)\s*:\s*|\()([A-Z][A-Z0-9.-]{0,6})\b")
+    tags = []
+    for row in df.to_dict("records"):
+        src, title = row["source"], row["headline"]
+        if src.startswith("SEC "):
+            cik = re.search(r"\((\d{10})\)", title)
+            found = by_cik.get(cik[1], set()) if cik else set()
+        elif src in ("BLS News", "Federal Reserve Press"):
+            found = set()
+        else:
+            text = f"{title} {row.get('summary', '')}"
+            found = {t.replace(".", "-") for t in explicit.findall(text)} & names
+            if pattern:
+                for match in pattern.finditer(text.casefold()):
+                    found.update(aliases[match[0]])
         tags.append(sorted(found))
-    df = df.copy()
     df["tickers"] = tags
     return df
+
+
+def unique_articles(df: pd.DataFrame) -> pd.DataFrame:
+    """One observation per ID or exact URL in this window. Prefer AV tagging."""
+    if df.empty:
+        return df
+    df = df.drop_duplicates("id").copy()
+    if "url" not in df:
+        return df
+    df["_av"] = df.source.str.startswith("AV/")
+    df = df.sort_values("_av", ascending=False, kind="stable")
+    urls = df.url.fillna("").str.strip()
+    # Different timestamps of a rolling BLS page denote different releases.
+    keep = urls.eq("") | ~urls.duplicated() | df.source.eq("BLS News")
+    return df[keep].drop(columns="_av").sort_values(["published_at", "id"]).reset_index(drop=True)
 
 
 def filter_window(df: pd.DataFrame, start_utc: pd.Timestamp, end_utc: pd.Timestamp) -> pd.DataFrame:

@@ -27,7 +27,7 @@ universe:
     IWM: 소형주
   # 개별종목 유니버스. 파일이 없으면 constituents.py가 생성
   constituents_file: data/universe_sp500.csv
-  max_names: 500
+  max_names: null  # share classes included, no positional truncation
 
 signals:
   # 신호 입력: 종속변수로 쓰지 않는다
@@ -49,62 +49,45 @@ signals:
     "GC=F":  금
 
 news:
-  # rss만 쓰면 종목 태깅이 부정확하다. alphavantage는 ticker_sentiment에
-  # relevance_score가 들어 있어 태깅 문제를 근본적으로 해결한다.
-  # 무료 25req/day 제약이 있으므로 토픽 배치로 3~5회만 호출한다.
-  providers: [alphavantage, rss]    # 순서대로 시도, 중복 URL은 앞쪽 우선
-
+  # Free feeds run without credentials. Paid AV is explicit opt-in.
+  providers: [rss, alphavantage]
+  yahoo_batch_size: 8
   alphavantage:
-    enabled: true
-
-    # 4 -> 7로 올렸다. 무료 티어 25/day 안이고, 2026-07-30 실측 근거가 있다.
-    #   배치 4개: 유니버스 커버율 39.8%, 이례치 매칭 31/61 (미설명 49.2%)
-    #   배치 7개: 유니버스 커버율 51.9%, 이례치 매칭 41/61 (미설명 32.8%)
-    # 추가 3회로 새로 설명된 이례치가 CNP·ETR·EVRG·LNT·NI(유틸리티),
-    # FANG·EXE(에너지), GD·IEX, GEHC였다. 즉 '미설명'의 상당 부분은 실제 발견이
-    # 아니라 **토픽 배치가 그 섹터를 요청하지 않아서** 생긴 공백이었다.
-    # 비용은 호출당 13초 대기 -> 실행시간 +40초.
-    max_calls_per_day: 7
-
-    # 0.25 유지. 실측 결과 이 값은 아무것도 걸러내지 않는다 -- AV가 돌려준
-    # relevance_score의 **최소값이 0.301**이었다(669쌍, 중위 1.000). 0~0.30 사이
-    # 어떤 값을 넣어도 결과가 같고, 0.40으로 올리면 이례치 커버리지가 깎인다.
-    # 따라서 CLAUDE.md가 '가장 불확실한 값'으로 지목했던 이 파라미터는 병목이
-    # 아니었다. AV가 자체적으로 낮은 relevance를 안 주는 것으로 보인다. [검증 필요]
+    enabled: false
+    max_calls_per_day: 15
     relevance_min: 0.25
     limit: 1000
-
-    # 잘린 배치를 시간 역방향으로 이어 받는 추가 호출 예산.
-    # AV는 sort=LATEST 라서 반환이 limit(1000)을 채우면 창의 **뒷부분만** 온다.
-    # 월요일 세션은 창이 금요일 마감부터 3일치라 이게 실제로 일어난다 --
-    # 2026-08-10 창 1회 호출에서 1,000건이 전부 마지막 5시간에 몰려 있었고
-    # 금·토·일이 통째로 빠졌다(2026-09-08 실측).
-    #
-    # 예산 계산: 무료 25요청/일. 배치 7회 + 이어받기 5회 = 12회.
-    # 가격 미확정으로 하루에 실행이 두 번 돌 수 있으므로 최악 24회다.
-    # 이어받기는 **잘렸을 때만** 쓰이므로 평일 1일치 창에서는 거의 0이다.
     max_continuation_calls: 5
+    # Each item is a separate request. Comma-separated AV topics mean AND.
     topic_batches:
-      - economy_monetary,economy_macro
+      - economy_monetary
+      - economy_macro
       - earnings
-      - technology,blockchain
-      - mergers_and_acquisitions,economy_fiscal
-      # 아래 3개가 유틸리티·리츠·에너지·산업재 공백을 메운다
-      - real_estate,retail_wholesale
-      - life_sciences,manufacturing
-      - finance,energy_transportation
+      - technology
+      - blockchain
+      - mergers_and_acquisitions
+      - economy_fiscal
+      - real_estate
+      - retail_wholesale
+      - life_sciences
+      - manufacturing
+      - finance
+      - energy_transportation
+      - financial_markets
+      - ipo
 
   # BLS 등 정부기관 피드는 일반 UA를 403으로 막는다. 연락처가 든 UA를 쓴다
   # (2026-07-30 실측: Mozilla/5.0 -> 403, 연락처 UA -> 200). 비우면 SEC_USER_AGENT를 쓴다.
   rss_user_agent: "us-market-daily heeppiness@pukyong.ac.kr"
 
-  # 무료 RSS 소스. 헤드라인+요약+링크까지만 저장 (전문 저장은 저작권 이슈)
-  # CNBC(search.cnbc.com/rs/search/combinedcms)는 제거했다. 2026-07-30 실측에서
-  # 모든 id가 항목 0건인 683바이트 빈 채널을 반환한다(HTTP 200이라 조용히 실패했다).
-  # 게다가 Markets/Economy 두 항목의 URL이 동일해 실질 소스는 하나였다.
+  # Yahoo ticker batches are generated from the complete constituent snapshot.
   rss_feeds:
-    - name: Yahoo Finance
-      url: https://finance.yahoo.com/news/rssindex
+    - name: Nasdaq Stocks
+      url: https://www.nasdaq.com/feed/rssoutbound?category=Stocks
+    - name: CNBC Markets
+      url: https://www.cnbc.com/id/100003114/device/rss/rss.html
+    - name: PR Newswire
+      url: https://www.prnewswire.com/rss/news-releases-list.rss
     - name: MarketWatch Top
       url: https://feeds.content.dowjones.io/public/rss/mw_topstories
     - name: Federal Reserve Press
@@ -116,7 +99,7 @@ news:
     forms: [8-K, 10-Q, 10-K]
     # SEC는 User-Agent에 연락처를 요구한다 (미기재 시 403)
     user_agent: "us-market-daily heeppiness@pukyong.ac.kr"
-  max_items_per_day: 400
+
 
 model:
   # 위험모형: 잔차 e_it 를 만드는 데 쓰임. 예측모형이 아님.
@@ -130,7 +113,7 @@ model:
 sentiment:
   # 1단계 baseline: 사전 기반. LLM은 보조.
   method: lm_dictionary      # lm_dictionary | finbert | llm | ensemble
-  novelty_window: 5          # 최근 N일 헤드라인과의 최대 유사도로 novelty 산출
+  # 신규성은 직전 최대 3,000개 문서와 비교한다.
   novelty_threshold: 0.85    # 이 이상이면 재탕 기사로 간주해 가중 축소
 
   # 정식 Loughran-McDonald 마스터 사전. 파일이 없으면 sentiment.py 가 코드 내장

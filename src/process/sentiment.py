@@ -230,7 +230,7 @@ def score_dataframe(df: pd.DataFrame, history: pd.DataFrame | None = None,
     return df
 
 
-def aggregate_by_ticker(news: pd.DataFrame) -> pd.DataFrame:
+def aggregate_by_ticker(news: pd.DataFrame, *, session) -> pd.DataFrame:
     """종목별 일간 감성 집계. attention(기사수)은 감성과 별개 효과라 함께 남긴다."""
     if news.empty or "tickers" not in news.columns:
         return pd.DataFrame(columns=["date", "ticker", "sent", "sent_w", "n_articles", "novelty_mean"])
@@ -240,6 +240,10 @@ def aggregate_by_ticker(news: pd.DataFrame) -> pd.DataFrame:
     if ex.empty:
         return pd.DataFrame(columns=["date", "ticker", "sent", "sent_w", "n_articles", "novelty_mean"])
 
+    # A Monday window includes several publication dates. Set the trading
+    # session before grouping and never count the same article twice per name.
+    ex = ex.drop_duplicates(["id", "ticker"]).copy()
+    ex["date"] = pd.Timestamp(session).normalize()
     g = ex.groupby(["date", "ticker"]).agg(
         sent=("sentiment", "mean"),
         sent_w=("sentiment_w", "mean"),

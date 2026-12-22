@@ -1,0 +1,121 @@
+{
+  "additional_poll_rows_before_dedup": 768,
+  "built_at_utc": "2026-12-22T01:33:13.655182+00:00",
+  "cohort_tickers": 512,
+  "coverage_sha256": "241376ef0d26c9fddcad318c300c4d17f8f30587cdce72e0070b66366a69ec08",
+  "end": "2026-12-21",
+  "files": {
+    "diagnostic_scorecard": {
+      "rows": 101,
+      "sha256": "20878445391d64100c4ea2fa4c115e4f60afc645b677071f7ed87421cd3cfdd6"
+    },
+    "discovery": {
+      "rows": 1344,
+      "sha256": "fa0846d5363780cddf6c7de4e70ce0de850713bfeff0b8c1b3021aeb3ca3682b"
+    },
+    "event_candidates": {
+      "rows": 39287,
+      "sha256": "20aa9ed25aad468ca0965724527ac0a7c7848f3341efc97e35b782efe9d8c899"
+    },
+    "gap_disclosures": {
+      "rows": 84,
+      "sha256": "98db7169ecd3589a44f88bda4bce10c6b3e7c3623edb59dd7ed7d0debcc0b05e"
+    },
+    "gap_exhibits": {
+      "rows": 101,
+      "sha256": "b0573ae681789fe5c2f3765740f257e95b85f468551b38a5ab7ed7cd7dab95b2"
+    },
+    "legacy_gaps": {
+      "rows": 4732,
+      "sha256": "55021fe018d652c2dcc45600f76bf34a0c3aa7fea95943fe543736eb72271285"
+    },
+    "macro_changes": {
+      "rows": 10139,
+      "sha256": "da82c68d8f311bd10de302a239a2b5ebf3345e7445ec26a0fa641102df995810"
+    },
+    "residuals": {
+      "rows": 627897,
+      "sha256": "a00fae732ecec52518039eefb041b4335dac88c5d833ac6befe7e5c493a7576f"
+    },
+    "returns": {
+      "rows": 629916,
+      "sha256": "65b57c172eb2a3c8d0ce234606a180dede98361cfed04f01d95549f9c8511a85"
+    },
+    "sec_filings": {
+      "rows": 41974,
+      "sha256": "94cb0c58b44006f660fb247b144ec9183e6590b32ba6e51c729727b12fc106a2"
+    },
+    "signals": {
+      "rows": 40215,
+      "sha256": "62fa24085638d132b1b7df53c42a42b3dc2d3ad84ee136b7db3316f0bfc5b59e"
+    },
+    "signals_from_snapshots": {
+      "rows": 38105,
+      "sha256": "b7027af1e3a000688d270bc995a2fe99fb89af2c71f7ab13208a5828bc572d71"
+    }
+  },
+  "historical_membership": false,
+  "item_202_rows": 10401,
+  "item_202_ticker_sessions_with_residual": 10355,
+  "large_moves": 34706,
+  "large_moves_with_filing": 7945,
+  "lm_sha256": "e2d1328682bab7d2187684fb9f5420bb730401c9eefc00daf835edd203f4859d",
+  "macro": {
+    "BAMLH0A0HYM2": {
+      "end": "2026-12-18",
+      "rows": 784,
+      "start": "2023-12-22"
+    },
+    "DFF": {
+      "end": "2026-12-18",
+      "rows": 1824,
+      "start": "2021-12-21"
+    },
+    "DGS10": {
+      "end": "2026-12-18",
+      "rows": 1248,
+      "start": "2021-12-21"
+    },
+    "DGS2": {
+      "end": "2026-12-18",
+      "rows": 1248,
+      "start": "2021-12-21"
+    },
+    "DTWEXBGS": {
+      "end": "2026-12-18",
+      "rows": 1249,
+      "start": "2021-12-21"
+    },
+    "T10Y2Y": {
+      "end": "2026-12-21",
+      "rows": 1249,
+      "start": "2021-12-21"
+    },
+    "T10YIE": {
+      "end": "2026-12-21",
+      "rows": 1249,
+      "start": "2021-12-21"
+    },
+    "VIXCLS": {
+      "end": "2026-12-18",
+      "rows": 1288,
+      "start": "2021-12-21"
+    }
+  },
+  "missing_factor_sessions": 1,
+  "novelty": "stored_legacy",
+  "press_complete": false,
+  "price_only_fallback": [
+    "AES",
+    "KVUE",
+    "PSKY",
+    "TECH",
+    "WBD"
+  ],
+  "price_rows": 629916,
+  "provenance": "ex_post",
+  "sessions": 1255,
+  "start": "2021-12-21",
+  "tickers_with_residual": 511,
+  "unique_ciks": 508
+}

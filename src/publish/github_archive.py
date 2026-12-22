@@ -82,8 +82,6 @@ def write_post(session, title: str, markdown: str, ctx: dict,
 def append_scorecard_json(ctx: dict, repo_root: Path) -> Path | None:
     """누적 성적표를 JSON으로 유지. 나중에 대시보드 페이지에서 바로 읽는다."""
     sc = ctx.get("scorecard", {})
-    if not sc.get("available"):
-        return None
 
     p = Path(repo_root) / "data" / "scorecard.json"
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -95,7 +93,13 @@ def append_scorecard_json(ctx: dict, repo_root: Path) -> Path | None:
             rows = []
 
     d = slug(ctx["session"])
+    before = len(rows)
     rows = [r for r in rows if r.get("date") != d]
+    if not sc.get("available"):
+        if before == len(rows):
+            return None
+        p.write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
+        return p
     rows.append({
         "date": d,
         "spread_bp": round(float(sc["spread_bp"]), 2),

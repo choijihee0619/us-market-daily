@@ -30,6 +30,7 @@ from src.calendar_utils import (  # noqa: E402
     is_dst_in_us, kst_publish_stamp, last_completed_session, news_window, previous_session,
 )
 from src.collect import calendar_events as CAL  # noqa: E402
+from src.collect import feeds
 from src.collect import factors as F  # noqa: E402
 from src.collect import macro as M  # noqa: E402
 from src.collect import news as N  # noqa: E402
@@ -117,7 +118,7 @@ def resolve_universe(cfg, session: pd.Timestamp | None = None) -> pd.DataFrame:
     return pd.DataFrame()
 
 
-def collect(cfg, session: pd.Timestamp, lookback_days: int, skip_news: bool = False) -> None:
+def collect(cfg, session: pd.Timestamp, lookback_days: int, skip_news: bool = False) -> list:
     """수집. skip_news=True 면 뉴스 단계를 건너뛴다.
 
     가격 재적재(월요일 수익률 버그 복구 등) 때 뉴스까지 부르면 AV 무료 한도
@@ -125,7 +126,9 @@ def collect(cfg, session: pd.Timestamp, lookback_days: int, skip_news: bool = Fa
     """
     universe = resolve_universe(cfg, session)
     names = list(universe["ticker"]) if not universe.empty else []
-    names = names[: int(cfg.get_path("universe.max_names", 500))]
+    limit = cfg.get_path("universe.max_names")
+    if limit:
+        names = names[:int(limit)]
 
     etfs = (list(cfg.get_path("universe.benchmarks", []))
             + list(cfg.get_path("universe.sectors", {}).keys())
@@ -136,7 +139,11 @@ def collect(cfg, session: pd.Timestamp, lookback_days: int, skip_news: bool = Fa
     end = session.strftime("%Y-%m-%d")
 
     log.info("가격 수집: %d 종목, %s ~ %s", len(set(names + etfs)), start, end)
-    px = P.fetch_prices(names + etfs, start, end)
+    # Include a price before the write window so the first return is not erased.
+    warmup = (pd.Timestamp(start) - pd.Timedelta(days=10)).strftime("%Y-%m-%d")
+    px = P.fetch_prices(names + etfs, warmup, end)
+    if not px.empty:
+        px = px[px.date >= pd.Timestamp(start)]
     if not px.empty:
         storage.upsert("prices", px, ["date", "ticker"])
         log.info("prices 저장 %d행", len(px))
@@ -157,8 +164,9 @@ def collect(cfg, session: pd.Timestamp, lookback_days: int, skip_news: bool = Fa
 
     if skip_news:
         log.info("뉴스 수집 건너뜀 (--prices-only)")
-        return
+        return []
 
+    checks = []
     providers = list(cfg.get_path("news.providers", ["rss"]))
     win_start, win_end = news_window(session)
 
@@ -173,6 +181,7 @@ def collect(cfg, session: pd.Timestamp, lookback_days: int, skip_news: bool = Fa
         av = AV.fetch_news(
             env("ALPHAVANTAGE_API_KEY"),
             time_from=win_start,
+            checks=checks,
             time_to=win_end,
             topic_batches=cfg.get_path("news.alphavantage.topic_batches"),
             limit=int(cfg.get_path("news.alphavantage.limit", 1000)),
@@ -182,26 +191,22 @@ def collect(cfg, session: pd.Timestamp, lookback_days: int, skip_news: bool = Fa
                 "news.alphavantage.max_continuation_calls", 0)),
         )
 
-    rss = pd.DataFrame()
+    rss = feeds.fetch_free(cfg, universe, checks) if "rss" in providers else pd.DataFrame()
     if "rss" in providers:
-        rss = N.fetch_rss(
-            cfg.get_path("news.rss_feeds", []),
-            user_agent=cfg.get_path("news.rss_user_agent") or env("SEC_USER_AGENT"),
-        )
-        if cfg.get_path("news.edgar.enabled", False):
-            ed = N.fetch_edgar(
-                cfg.get_path("news.edgar.forms", ["8-K"]),
-                env("SEC_USER_AGENT")
-                or cfg.get_path("news.edgar.user_agent", "research contact@example.com"),
-            )
-            if not ed.empty:
-                rss = pd.concat([rss, ed], ignore_index=True)
-        if not rss.empty:
-            rss = N.tag_tickers(rss, universe)   # AV와 달리 RSS는 직접 태깅해야 한다
-
-    nw = AV.merge_with_rss(av, rss)
+        feeds.store_observation(rss, checks, universe, "daily")
+        polled = feeds.observed_in_window(win_start, win_end)
+        if not polled.empty:
+            polled = N.tag_tickers(polled, feeds.with_ciks(universe))
+            rss = pd.concat([polled, rss], ignore_index=True).drop_duplicates("id")
+    nw = N.unique_articles(AV.merge_with_rss(av, rss))
     if not nw.empty:
         hist = storage.read("news")
+        # RSS can contain stale entries months before the selected window.
+        nw = nw[nw.published_at >= win_start].copy()
+        if nw.empty:
+            return checks
+        if not hist.empty:
+            hist = hist[hist.published_at < win_start]
         nw = S.score_dataframe(nw, hist, cfg.get_path("sentiment.novelty_threshold", 0.85))
         nw = AV.seed_topics(nw)                  # AV 토픽을 초기값으로 -> LLM 호출 절감
         # collected_at_utc 는 **처음 본 시각**이어야 한다. 기본 upsert는
@@ -210,6 +215,8 @@ def collect(cfg, session: pd.Timestamp, lookback_days: int, skip_news: bool = Fa
         storage.upsert("news", nw, ["id"], keep_first=["collected_at_utc"])
         log.info("news 저장 %d행 (AV %d / RSS %d)", len(nw), len(av), len(rss))
 
+    return checks
+
 
 def classify(cfg, session: pd.Timestamp) -> pd.DataFrame:
     """세션 창의 뉴스에 토픽 라벨을 붙인다."""
@@ -217,7 +224,7 @@ def classify(cfg, session: pd.Timestamp) -> pd.DataFrame:
     if news.empty:
         return news
     start, end = news_window(session)
-    win = N.filter_window(news, start, end)
+    win = N.unique_articles(N.filter_window(news, start, end))
     if win.empty:
         log.warning("세션 창 %s ~ %s 에 뉴스 0건", start, end)
         return win
@@ -344,11 +351,9 @@ def build_context(cfg, session: pd.Timestamp, news_win: pd.DataFrame,
     ctx["outlier_news_source"] = news_src
 
     # 신호 저장 + 어제 신호 채점
-    sig = S.aggregate_by_ticker(news_win) if not news_win.empty else pd.DataFrame()
-    if not sig.empty:
-        sig["date"] = session
-        if persist:
-            storage.upsert("signals", sig, ["date", "ticker"])
+    sig = S.aggregate_by_ticker(news_win, session=session) if not news_win.empty else pd.DataFrame()
+    if persist:
+        storage.replace_session("signals", session, sig)
     ctx["signals_df"] = sig          # freeze가 이 세션의 신호 원본을 그대로 받는다
 
     all_sig = storage.read("signals")
@@ -359,10 +364,16 @@ def build_context(cfg, session: pd.Timestamp, news_win: pd.DataFrame,
             prev_sig = all_sig[pd.to_datetime(all_sig["date"]).dt.normalize() == prev]
         except ValueError:
             pass
+    if not prev_sig.empty:
+        # Reconstruct from the prior frozen article set, including legacy weekend windows.
+        frozen_news = FRZ.read_frozen(prev, "news")
+        if not frozen_news.empty:
+            prev_sig = S.aggregate_by_ticker(N.unique_articles(frozen_news), session=prev)
     sc = A.scorecard(prev_sig, resid)
     ctx["scorecard"] = sc
-    if sc.get("available") and persist:
-        storage.upsert("scorecard", pd.DataFrame([{**sc, "date": session}]), ["date"])
+    if persist:
+        row = pd.DataFrame([{**sc, "date": session}]) if sc.get("available") else pd.DataFrame()
+        storage.replace_session("scorecard", session, row)
     ctx["scorecard_cum"] = _cum_scorecard()
 
     # 5번 블록. 전망이 아니라 '다음 거래일이 매크로 이벤트 데이인가'의 예고다.
@@ -454,13 +465,13 @@ def main() -> int:
         log.info("  --force 를 줘도 data/live/%s 스냅샷은 덮이지 않는다.", session.date())
         return 0
 
+    checks = []
     if not args.dry_run:
-        collect(cfg, session, args.lookback)
-        news_win = classify(cfg, session)
+        checks = collect(cfg, session, args.lookback)
     else:
         news = storage.read("news")
         start, end = news_window(session)
-        news_win = N.filter_window(news, start, end) if not news.empty else pd.DataFrame()
+        news_win = N.unique_articles(N.filter_window(news, start, end)) if not news.empty else pd.DataFrame()
 
     # **데이터 가용성 게이트.** 달력상 마감했다고 가격이 확정된 건 아니다.
     # 2026-08-04 실측: 08-03(월) 마감 11시간 뒤인데도 yfinance가 Open/High/Low/Volume만
@@ -484,9 +495,16 @@ def main() -> int:
             session.date(), len(_day), session.date())
         return 2
 
+    if not args.dry_run:
+        news_win = classify(cfg, session)
+
     # --dry-run에서도 회사명·섹터가 필요하다. 파일이 있으면 읽고, 없으면 None으로 둔다.
     universe_df = resolve_universe(cfg, session)
+    health = feeds.health(news_win, checks, universe_df)
+    if health["warnings"]:
+        print("::warning::" + " / ".join(health["warnings"]))
     ctx = build_context(cfg, session, news_win, universe_df, persist=not args.dry_run)
+    ready_at = pd.Timestamp.now(tz="UTC").isoformat()
 
     outdir = OUT_DIR / session.strftime("%Y-%m-%d")
     charts = C.build_all(ctx, outdir / "images", int(cfg.get_path("report.charts.dpi", 144)))
@@ -506,6 +524,9 @@ def main() -> int:
         log.warning("금지 표현 발견: %s -- 원고를 확인할 것", banned)
 
     md = B.build_markdown(ctx, narrative, [f"images/{Path(p).name}" for p in charts], cfg)
+    if health["warnings"]:
+        md = (f"> 수집 점검 · 연결 종목 {health['tagged_members']}개, 기업 뉴스 "
+              f"{health['press_rows']}건. 미관측 종목을 무보도로 해석하지 마세요.\n\n" + md)
     title = B.make_title(ctx)
 
     # canonical은 수익이 나는 쪽(티스토리)을 가리킨다.
@@ -614,6 +635,10 @@ def main() -> int:
                     provenance=provenance,
                     meta={
                         "news_provenance": _news_provenance(news_win),
+                        "feed_health": health,
+                        "signal_ready_at_utc": ready_at,
+                        "aggregation": "session_ticker_v2",
+                        "tail_rule": "midrank_v2",
                         "sentiment_dictionary": S.dictionary_info(),
                         "risk_model": cfg.get_path("model.risk_model"),
                         "beta_window": cfg.get_path("model.beta_window"),

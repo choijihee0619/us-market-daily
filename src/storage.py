@@ -141,3 +141,19 @@ def summary() -> pd.DataFrame:
             }
         )
     return pd.DataFrame(rows)
+
+
+def replace_session(name: str, session, data: pd.DataFrame) -> None:
+    """Replace the complete derived session, including removal of obsolete keys."""
+    day = pd.Timestamp(session).normalize()
+    if not data.empty and (not data.date.eq(day).all() or data.duplicated(SCHEMAS[name]).any()):
+        raise ValueError(f"Invalid {name} session")
+    old = read(name)
+    if old.empty and data.empty:
+        return
+    keep = old[old.date != day] if not old.empty else old
+    merged = pd.concat([keep, data], ignore_index=True).sort_values(SCHEMAS[name])
+    target = _path(name)
+    temp = target.with_suffix(".tmp")
+    merged.to_parquet(temp, index=False)
+    temp.replace(target)

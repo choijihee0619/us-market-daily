@@ -215,6 +215,10 @@ def freeze_session(
         "residuals": _session_rows(residuals, sess),
     }
 
+    for key in ("signals", "residuals"):
+        if not frames[key].empty and frames[key].duplicated(["date", "ticker"]).any():
+            raise ValueError(f"Duplicate session/ticker in {key}")
+
     sha, dirty = _git_sha(repo)
     manifest: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,

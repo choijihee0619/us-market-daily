@@ -116,9 +116,9 @@ def sp500_constituents() -> pd.DataFrame:
 
     df = tables[0].rename(
         columns={"Symbol": "ticker", "Security": "name", "GICS Sector": "sector",
-                 "GICS Sub-Industry": "industry"}
+                 "GICS Sub-Industry": "industry", "CIK": "cik"}
     )
-    keep = [c for c in ("ticker", "name", "sector", "industry") if c in df.columns]
+    keep = [c for c in ("ticker", "name", "sector", "industry", "cik") if c in df.columns]
     df = df[keep].copy()
     df["ticker"] = df["ticker"].str.replace(".", "-", regex=False)  # BRK.B -> BRK-B
     df["snapshot_date"] = pd.Timestamp.utcnow().tz_localize(None).normalize()

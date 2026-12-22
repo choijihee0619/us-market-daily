@@ -111,6 +111,8 @@ def scorecard(prev_signals: pd.DataFrame, resid: pd.DataFrame,
     if prev_signals is None or prev_signals.empty or resid.empty:
         return {"available": False}
 
+    if prev_signals.ticker.duplicated().any() or resid.ticker.duplicated().any():
+        raise ValueError("Expected one signal and one residual per ticker for each session")
     df = prev_signals[["ticker", "sent_w", "n_articles"]].merge(
         resid[["ticker", "residual", "ret"]], on="ticker", how="inner"
     )
@@ -118,9 +120,12 @@ def scorecard(prev_signals: pd.DataFrame, resid: pd.DataFrame,
     if len(df) < n_bucket * 4:
         return {"available": False, "n": len(df)}
 
-    df["bucket"] = pd.qcut(df["sent_w"].rank(method="first"), n_bucket, labels=False)
-    top = df[df["bucket"] == n_bucket - 1]
-    bot = df[df["bucket"] == 0]
+    # Never assign equal sentiment to opposite tails based on ticker order.
+    # Include a whole tied group only if its mid-rank falls within the tail.
+    pct = (df.sent_w.rank(method="average") - 0.5) / len(df)
+    top, bot = df[pct >= 1 - 1/n_bucket], df[pct <= 1/n_bucket]
+    if min(len(top), len(bot)) < 4 or bot.sent_w.max() >= top.sent_w.min():
+        return {"available": False, "n": len(df), "reason": "insufficient_distinct_tails"}
 
     return {
         "available": True,

@@ -14,17 +14,25 @@
 시간이 지나면 실시간 out-of-sample 기록이 쌓인다.
 
 
+## 5년 연구 데이터와 수신 기록
+
+[자료 사전·복원 절차·미관측 범위](docs/RESEARCH_DATA.md) · [2026-12-21 기준 복원판](data/backfill/2026-12-21/) · [회차별 수신 기록](data/observations/)
+
+2026-12-22부터 무료 종목별 RSS와 공공기관 피드를 기본으로 사용한다.
+과거 자료는 `ex_post`로 표시한다. 원래의 동결 기록 및 매일 갱신되는 표와 분리했다.
+아래 초기 운영 수치와 과거 AV 실험은 당시 기록이다.
+
 ## 지금 상태
 
 | 항목 | 상태 |
 |---|---|
-| 파이프라인 | 동작. 오프라인 테스트 14종 통과 |
+| 파이프라인 | 동작. 오프라인 테스트 15종 통과 |
 | OOS 기록 보전 | `data/live/{세션}/` 불변 스냅샷 + 재실행 가드. 과거 25세션 소급 복원 완료 (2026-09-08) |
-| 데이터 | 가격 525종목 179,991행 (2025-03~2026-07) + 매크로·팩터·뉴스 |
+| 데이터 | 복원판 512개 티커, 수익률 표 629,916행, 주요 SEC 공시 41,974건 |
 | 자동화 | GitHub Actions 일간/주간 cron 동작 확인 |
 | 출력 채널 | **2026-09-08부터 GitHub 단독** (티스토리·네이버 수동 발행 중단) |
 | 1단계 (수집·기록) | 완료 |
-| 2단계 (Fama-MacBeth, event study, 유의성 검정) | 누적 60거래일 이후 |
+| 2단계 (Fama-MacBeth, event study, 유의성 검정) | 주제별 표본 수와 검정력, 수집 상태에 따라 결정 |
 
 ## 리포트 5블록
 
@@ -60,7 +68,7 @@ event-date clustering을 따로 취급할 수 있다.
 
 ### look-ahead 차단 두 지점
 
-1. 뉴스 창을 `[전일 16:00 ET, 당일 16:00 ET)`로 자른다
+1. 뉴스 창을 `[직전 거래일 실제 마감, 당일 실제 마감)`로 자른다
 2. 베타 추정창에서 **당일을 배제**한다 (`f.index < session`)
 
 당일을 포함하면 그날 뉴스 충격이 베타에 흡수되어 잔차가 축소된다. 정작 찾으려는
@@ -123,7 +131,7 @@ RSS만 쓰면 종목 태깅이 부정확하다. 회사명 부분일치는 오탐
 매칭은 일반 단어와 충돌한다(A, ALL, CAT, KEY, ON, IT).
 
 Alpha Vantage `NEWS_SENTIMENT`가 `ticker_sentiment` 배열에 종목별 **relevance_score**를
-담아준다. 이게 태깅 문제를 근본적으로 해결한다.
+담아준다. 해당 자료의 관련도와 공시 식별번호 기반 태깅의 정확도는 별도로 검증한다.
 
 ### 실측으로 확인한 것 (2026-07-30, 표본 1거래일)
 
@@ -151,8 +159,7 @@ Mann-Whitney p=0.638. 미설명 종목이 더 작지 않다. 원인은 섹터별
 새로 설명된 종목이 CNP·ETR·EVRG·LNT·NI(유틸리티), FANG·EXE(에너지), GEHC 등이었다.
 **남은 32.8%도 아직 실제 발견으로 읽으면 안 된다.**
 
-무료 티어가 25요청/일·5요청/분이라 종목별 호출은 불가능하다. 토픽 배치로 7회만
-부른다(`limit=1000`이라 한 번에 많이 받는다).
+현재 AV는 기본 비활성화 상태다. 사용 권한을 확인하고 켜면 주제 15개를 각각 요청한다.
 
 ### AV 토픽 매핑 주의
 
@@ -311,7 +318,7 @@ python scripts/link_post.py https://.../200 --kind weekly
 | 키 | 필수 | 발급 |
 |---|---|---|
 | `FRED_API_KEY` | 사실상 필수 | https://fredaccount.stlouisfed.org/apikeys (무료·즉시) |
-| `ALPHAVANTAGE_API_KEY` | 강력 권장 | https://www.alphavantage.co/support/#api-key (무료·즉시) |
+| `ALPHAVANTAGE_API_KEY` | 선택 | [NEWS_SENTIMENT 권한 확인](https://www.alphavantage.co/documentation/#news-sentiment) |
 | `SEC_USER_AGENT` | EDGAR 쓸 때 | 형식: `프로젝트명 이메일` (미기재 시 403) |
 | `OPENAI_API_KEY` | 선택 | `llm.provider: openai` 일 때. 없으면 룰베이스 폴백 |
 | `GA4_PROPERTY_ID` 외 | 선택 | 없으면 CSV 폴백 |

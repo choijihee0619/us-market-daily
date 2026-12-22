@@ -162,13 +162,12 @@ def _rebuild_signals(news: pd.DataFrame, sessions: list[pd.Timestamp]) -> pd.Dat
     frames = []
     for s in sessions:
         start, end = news_window(s)
-        win = N.filter_window(news, start, end)
+        win = N.unique_articles(N.filter_window(news, start, end))
         if win.empty:
             continue
-        sig = S.aggregate_by_ticker(win)
+        sig = S.aggregate_by_ticker(win, session=s)
         if sig.empty:
             continue
-        sig["date"] = s
         frames.append(sig)
     return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
 
