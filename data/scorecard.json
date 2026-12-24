@@ -529,5 +529,14 @@
   "hit": true,
   "n": 228,
   "rev": "30a3b76"
+ },
+ {
+  "date": "2026-12-23",
+  "spread_bp": -55.49,
+  "top_bp": -19.27,
+  "bottom_bp": 36.22,
+  "hit": false,
+  "n": 252,
+  "rev": "cf9eb47"
  }
 ]
