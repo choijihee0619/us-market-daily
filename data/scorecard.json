@@ -538,5 +538,14 @@
   "hit": false,
   "n": 252,
   "rev": "cf9eb47"
+ },
+ {
+  "date": "2026-12-24",
+  "spread_bp": 4.98,
+  "top_bp": -1.95,
+  "bottom_bp": -6.94,
+  "hit": true,
+  "n": 279,
+  "rev": "0e37dfa"
  }
 ]

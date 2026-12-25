@@ -1,0 +1,522 @@
+{
+ "config_sha1": "582d8f9c104cd81a",
+ "frozen_at_utc": "2026-12-25T00:58:17+00:00",
+ "git_dirty": true,
+ "git_sha": "0e37dfa",
+ "github_run_attempt": "1",
+ "github_run_id": "51697414429",
+ "meta": {
+  "aggregation": "session_ticker_v2",
+  "av_relevance_min": 0.25,
+  "beta_window": 250,
+  "channels": [
+   "github"
+  ],
+  "dry_run": false,
+  "feed_health": {
+   "by_source": {
+    "CNBC Markets": 14,
+    "MarketWatch Top": 7,
+    "PR Newswire": 58,
+    "SEC 10-K": 9,
+    "SEC 10-Q": 7,
+    "SEC 8-K": 100,
+    "Yahoo Finance": 747
+   },
+   "checks": [
+    {
+     "query": "https://www.nasdaq.com/feed/rssoutbound?category=Stocks",
+     "rows": 0,
+     "source": "Nasdaq Stocks",
+     "status": "ReadTimeout"
+    },
+    {
+     "query": "https://www.cnbc.com/id/100003114/device/rss/rss.html",
+     "rows": 30,
+     "source": "CNBC Markets",
+     "status": "ok"
+    },
+    {
+     "query": "https://www.prnewswire.com/rss/news-releases-list.rss",
+     "rows": 20,
+     "source": "PR Newswire",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.content.dowjones.io/public/rss/mw_topstories",
+     "rows": 10,
+     "source": "MarketWatch Top",
+     "status": "ok"
+    },
+    {
+     "query": "https://www.federalreserve.gov/feeds/press_all.xml",
+     "rows": 20,
+     "source": "Federal Reserve Press",
+     "status": "ok"
+    },
+    {
+     "query": "https://www.bls.gov/feed/bls_latest.rss",
+     "rows": 1,
+     "source": "BLS News",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=A,AAPL,ABBV,ABNB,ABT,ACGL,ACN,ADBE&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=ADI,ADM,ADP,ADSK,AEE,AEP,AFL,AIG&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=AIZ,AJG,AKAM,ALB,ALGN,ALL,ALLE,AMAT&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=AMCR,AMD,AME,AMGN,AMP,AMT,AMZN,ANET&region=US&lang=en-US",
+     "rows": 19,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=AON,AOS,APA,APD,APH,APO,APP,APTV&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=ARES,ATO,AVGO,AVY,AWK,AXON,AXP,AZO&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=BA,BAC,BALL,BAX,BBY,BDX,BE,BEN&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=BF-B,BG,BIIB,BKNG,BKR,BLK,BMY,BNY&region=US&lang=en-US",
+     "rows": 19,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=BR,BRK-B,BRO,BSX,BX,BXP,C,CAH&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=CARR,CASY,CAT,CB,CBOE,CBRE,CCI,CCL&region=US&lang=en-US",
+     "rows": 19,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=CDNS,CDW,CEG,CF,CFG,CHD,CHRW,CHTR&region=US&lang=en-US",
+     "rows": 19,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=CI,CIEN,CINF,CL,CLX,CMCSA,CME,CMG&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=CMI,CMS,CNC,CNP,COF,COHR,COIN,COO&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=COP,COR,COST,CPAY,CPRT,CPT,CRH,CRL&region=US&lang=en-US",
+     "rows": 18,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=CRM,CRWD,CSCO,CSGP,CSX,CTAS,CTSH,CVNA&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=CVS,CVX,D,DAL,DASH,DD,DDOG,DE&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=DECK,DELL,DG,DGX,DHI,DHR,DIS,DLR&region=US&lang=en-US",
+     "rows": 19,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=DLTR,DOC,DOV,DOW,DPZ,DRI,DTE,DUK&region=US&lang=en-US",
+     "rows": 17,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=DVA,DVN,DXCM,EBAY,ECHO,ECL,ED,EFX&region=US&lang=en-US",
+     "rows": 19,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=EG,EIX,EL,ELV,EME,EMR,EOG,EQIX&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=EQT,ERIE,ES,ESS,ETN,ETR,EVRG,EW&region=US&lang=en-US",
+     "rows": 19,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=EXC,EXE,EXPD,EXPE,EXR,F,FANG,FAST&region=US&lang=en-US",
+     "rows": 19,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=FCX,FDS,FDX,FDXF,FE,FERG,FFIV,FICO&region=US&lang=en-US",
+     "rows": 17,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=FIS,FISV,FITB,FIX,FLEX,FOX,FOXA,FRT&region=US&lang=en-US",
+     "rows": 19,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=FSLR,FTNT,FTV,GD,GDDY,GE,GEHC,GEN&region=US&lang=en-US",
+     "rows": 19,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=GEV,GILD,GIS,GL,GLW,GM,GNRC,GOOG&region=US&lang=en-US",
+     "rows": 19,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=GOOGL,GPC,GPN,GRMN,GS,GWW,HAL,HAS&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=HBAN,HCA,HD,HIG,HII,HLT,HON,HONA&region=US&lang=en-US",
+     "rows": 18,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=HOOD,HPE,HPQ,HRL,HSIC,HST,HSY,HUBB&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=HUM,HWM,IBKR,IBM,ICE,IDXX,IEX,IFF&region=US&lang=en-US",
+     "rows": 18,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=ILMN,INCY,INTC,INTU,INVH,IP,IQV,IR&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=IRM,ISRG,IT,ITW,IVZ,J,JBHT,JBL&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=JCI,JKHY,JNJ,JPM,KDP,KEY,KEYS,KHC&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=KIM,KKR,KLAC,KMB,KMI,KO,KR,L&region=US&lang=en-US",
+     "rows": 19,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=LDOS,LEN,LH,LHX,LII,LIN,LITE,LLY&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=LMT,LNG,LNT,LOW,LRCX,LULU,LUV,LVS&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=LYB,LYV,MA,MAA,MAR,MAS,MCD,MCHP&region=US&lang=en-US",
+     "rows": 18,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=MCK,MCO,MDLZ,MDT,MET,META,MGM,MKC&region=US&lang=en-US",
+     "rows": 18,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=MLM,MMM,MNST,MO,MPC,MPWR,MRK,MRNA&region=US&lang=en-US",
+     "rows": 17,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=MRSH,MRVL,MS,MSCI,MSFT,MSI,MTB,MTD&region=US&lang=en-US",
+     "rows": 18,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=MU,NCLH,NDAQ,NDSN,NEE,NEM,NFLX,NI&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=NKE,NOC,NOW,NRG,NSC,NTAP,NTRS,NUE&region=US&lang=en-US",
+     "rows": 17,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=NVDA,NVR,NWS,NWSA,NXPI,O,ODFL,OKE&region=US&lang=en-US",
+     "rows": 19,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=OKTA,OMC,ON,ORCL,ORLY,OTIS,OXY,P&region=US&lang=en-US",
+     "rows": 19,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=PANW,PAYX,PCAR,PCG,PEG,PEP,PFE,PFG&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=PG,PGR,PH,PHM,PKG,PLD,PLTR,PM&region=US&lang=en-US",
+     "rows": 19,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=PNC,PNR,PNW,PODD,PPG,PPL,PRU,PSA&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=PSX,PTC,PWR,PYPL,Q,QCOM,RCL,RDDT&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=REG,REGN,RF,RJF,RKT,RL,RMD,ROIV&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=ROK,ROL,ROP,ROST,RSG,RTX,RVTY,SBAC&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=SBUX,SCHW,SHW,SJM,SKYD,SLB,SMCI,SN&region=US&lang=en-US",
+     "rows": 19,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=SNA,SNDK,SNPS,SO,SOLV,SPG,SPGI,SRE&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=STE,STLD,STT,STX,STZ,SW,SWK,SWKS&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=SYF,SYK,SYY,T,TDG,TDY,TEL,TER&region=US&lang=en-US",
+     "rows": 19,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=TFC,TGT,TJX,TKO,TMO,TMUS,TPL,TPR&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=TRGP,TRMB,TROW,TRV,TSCO,TSLA,TSN,TT&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=TTWO,TWLO,TXN,TXT,TYL,UAL,UBER,UDR&region=US&lang=en-US",
+     "rows": 19,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=UHS,ULTA,UNH,UNP,UPS,URI,USB,V&region=US&lang=en-US",
+     "rows": 17,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=VEEV,VICI,VLO,VLTO,VMC,VMRK,VRSK,VRSN&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=VRT,VRTX,VST,VTR,VTRS,VYLR,VZ,WAB&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=WAT,WDAY,WDC,WEC,WELL,WFC,WM,WMB&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=WMT,WRB,WSM,WST,WTW,WY,WYNN,XEL&region=US&lang=en-US",
+     "rows": 20,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=XOM,XYL,XYZ,YUM,ZBH,ZBRA,ZTS&region=US&lang=en-US",
+     "rows": 19,
+     "source": "Yahoo Finance",
+     "status": "ok"
+    },
+    {
+     "query": "8-K",
+     "rows": 100,
+     "source": "SEC 8-K",
+     "status": "ok"
+    },
+    {
+     "query": "10-Q",
+     "rows": 19,
+     "source": "SEC 10-Q",
+     "status": "ok"
+    },
+    {
+     "query": "10-K",
+     "rows": 16,
+     "source": "SEC 10-K",
+     "status": "ok"
+    }
+   ],
+   "coverage_complete": false,
+   "press_rows": 826,
+   "tagged_members": 215,
+   "warnings": [
+    "1 provider requests failed or empty"
+   ]
+  },
+  "llm_classify_model": "gpt-4o-mini",
+  "llm_provider": "openai",
+  "llm_write_model": "gpt-4o",
+  "news_provenance": {
+   "by_provider": {
+    "edgar": 116,
+    "rss": 826
+   },
+   "collected_at_max": "2026-12-25 00:56:45.457078+00:00",
+   "collected_at_min": "2026-12-24 00:58:05.342493+00:00",
+   "missing_collected_at": 0,
+   "n": 942
+  },
+  "novelty_threshold": 0.85,
+  "risk_model": "ff5_umd",
+  "sentiment_dictionary": {
+   "downloaded_at_utc": "2026-09-26T00:40:03+00:00",
+   "negative": 2345,
+   "positive": 347,
+   "rows": 86553,
+   "sha256": "e2d1328682bab7d2187684fb9f5420bb730401c9eefc00daf835edd203f4859d",
+   "source": "lm_master",
+   "uncertainty": 297
+  },
+  "signal_ready_at_utc": "2026-12-25T00:58:12.013315+00:00",
+  "tail_rule": "midrank_v2"
+ },
+ "news_window_utc": [
+  "2026-12-23 21:00:00+00:00",
+  "2026-12-24 18:00:00+00:00"
+ ],
+ "provenance": "live",
+ "rows": {
+  "news": 942,
+  "residuals": 526,
+  "signals": 215
+ },
+ "runner": "github-actions",
+ "schema_version": 1,
+ "scorecard": {
+  "available": true,
+  "bottom_resid_bp": -6.938994015646078,
+  "hit": true,
+  "n": 279,
+  "n_bottom": 56,
+  "n_top": 56,
+  "spread_bp": 4.9840868771655815,
+  "top_resid_bp": -1.9549071384804968
+ },
+ "session": "2026-12-24",
+ "tables": {
+  "news": "세션 창 안의 기사. 감성·novelty·토픽이 그날 계산된 값 그대로다",
+  "residuals": "팩터 회귀 잔차. 이 세션의 행만",
+  "signals": "종목별 일간 집계 신호. 이 세션의 행만"
+ }
+}
